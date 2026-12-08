@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GWO 實驗結果</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--text:#1f2a37;--mute:#5b6573;--line:#dde2e9;--teal:#2a7f8e;--amber:#d99a2b;--tint:#fff3d6;--chip:#eef2f6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111821;--card:#1a2431;--text:#e6ebf1;--mute:#9aa6b5;--line:#2c3a4b;--teal:#4db3c4;--amber:#e8b04a;--tint:#3a3220;--chip:#243142;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111821;--card:#1a2431;--text:#e6ebf1;--mute:#9aa6b5;--line:#2c3a4b;--teal:#4db3c4;--amber:#e8b04a;--tint:#3a3220;--chip:#243142;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:8px 0 2px}.sub{color:var(--mute);margin:0 0 16px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 16px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:6px 0 4px;font-size:17px}.card p{margin:4px 0;color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:12px;background:var(--chip);border-radius:6px;padding:1px 8px;margin:2px 4px 2px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:30px;color:var(--teal)}.stat span{font-size:13px;color:var(--mute)}
+h2{font-size:19px;margin:22px 0 8px}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
+.ctl button{border:1px solid var(--line);background:var(--card);color:var(--text);padding:5px 12px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer}
+.ctl button.on{border-color:var(--amber);background:var(--tint);font-weight:700}
+.score{background:var(--tint);border-left:5px solid var(--amber);border-radius:6px;padding:10px 14px;margin:8px 0 14px}
+.row{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fn{font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--chip);border:2px solid transparent;border-radius:8px;padding:3px 9px;font-size:13px;min-width:92px}
+.chip small{display:block;color:var(--mute);font-size:11px}
+.chip.g{background:var(--teal);color:#fff}.chip.g small{color:#e3f3f6}
+.chip.best{border-color:var(--amber)}
+.res{font-size:13px;font-weight:700;white-space:nowrap}.win{color:var(--teal)}.lose{color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+svg{vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>GWO 實驗結果</h1>
+<p class="sub">Mirjalili et al. (2014) Grey Wolf Optimizer：29 個測試函數的比較（平均值，越小越好）</p>
+<nav id="nav"></nav>
+<main id="main"></main>
+</div>
+<script>
+const SETS={
+uni:{name:"單峰函數",algos:["GWO","PSO","GSA","DE","FEP"],test:"開發能力（exploitation）",
+ desc:"只有一個最小值，像一個碗。誰能把解逼得最接近 0，代表局部精煉的能力越強。",
+ paper:"論文結論：GWO 在 F1、F2、F7 勝過其他方法；F3–F6 則 DE 等方法較佳。",
+ rows:["F1|6.59E-28|0.000136|2.53E-16|8.2E-14|0.00057","F2|7.18E-17|0.042144|0.055655|1.5E-09|0.0081","F3|3.29E-06|70.12562|896.5347|6.8E-11|0.016","F4|5.61E-07|1.086481|7.35487|0|0.3","F5|26.81258|96.71832|67.54309|0|5.06","F6|0.816579|0.000102|2.5E-16|0|0","F7|0.002213|0.122854|0.089441|0.00463|0.1415"]},
+multi:{name:"多峰函數",algos:["GWO","PSO","GSA","DE","FEP"],test:"探索能力（exploration）",
+ desc:"有大量局部最小值（維度越高越多），像崎嶇的山谷。演算法若太早收斂就會卡住。F8 的最佳值為負數，越負越好。",
+ paper:"論文結論：GWO 在多數多峰函數上優於 PSO 與 GSA，與 DE、FEP 相當，偶爾較佳。",
+ rows:["F8|-6123.1|-4841.29|-2821.07|-11080.1|-12554.5","F9|0.310521|46.70423|25.96841|69.2|0.046","F10|1.06E-13|0.276015|0.062087|9.7E-08|0.018","F11|0.004485|0.009215|27.70154|0|0.016","F12|0.053438|0.006917|1.799617|7.9E-15|9.2E-06","F13|0.654464|0.006675|8.899084|5.1E-14|0.00016"]},
+comp:{name:"Composite 函數",algos:["GWO","PSO","GSA","DE","CMA-ES"],test:"探索＋開發＋避開局部最佳",
+ desc:"把多個經典函數平移、旋轉後組合起來（CEC 2005），是最難的一組，同時考驗全部能力。",
+ paper:"論文結論：GWO 在 F26、F27、F29 最佳（共 6 題的一半），其餘題目也具競爭力。",
+ rows:["F24|43.83544|100|6.63E-17|0.0675|100","F25|91.80086|155.91|200.6202|28.759|161.99","F26|61.43776|172.03|180|144.41|214.06","F27|123.1235|314.3|170|324.86|616.4","F28|102.1429|83.45|200|10.789|358.3","F29|43.14261|861.42|142.0906|490.94|900.26"]}
+};
+const CATS=[
+{k:"uni",ic:'<path d="M4 6 Q24 50 44 6" fill="none" stroke="currentColor" stroke-width="3"/>',fn:"F1–F7（7 題）"},
+{k:"multi",ic:'<path d="M2 30 Q8 6 14 30 T26 30 T38 30 T46 30" fill="none" stroke="currentColor" stroke-width="3"/>',fn:"F8–F13（6 題）＋ F14–F23 固定維度（10 題）"},
+{k:"comp",ic:'<path d="M2 36 Q10 4 18 28 T30 20 T46 34" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="18" cy="28" r="3" fill="currentColor"/>',fn:"F24–F29（6 題，CEC 2005）"}];
+const state={tab:"design",opp:"全部"};
+const nav=document.getElementById("nav"),main=document.getElementById("main");
+const TABS=[["design","實驗設計"],["uni","單峰"],["multi","多峰"],["comp","Composite"]];
+function fmt(v){const n=Number(v);if(n===0)return"0";const a=Math.abs(n);return(a>=1000||a<0.001)?n.toExponential(2).replace("e","E"):String(+n.toPrecision(3))}
+function design(){
+ let h='<div class="stats"><div class="stat"><b>29</b><span>測試函數</span></div><div class="stat"><b>30</b><span>每題獨立執行次數</span></div><div class="stat"><b>5</b><span>比較的演算法（含 GWO）</span></div></div>';
+ h+='<h2>四組測試函數：各自在測什麼？</h2><div class="grid">';
+ CATS.forEach(c=>{const s=SETS[c.k];h+=`<div class="card"><svg width="48" height="48" viewBox="0 0 48 48" style="color:var(--teal)">${c.ic}</svg><h3>${s.name}</h3><span class="tag">${s.test}</span><p>${s.desc.split("。")[0]}。</p><p>${c.fn}</p><button class="ctl" style="all:unset;color:var(--teal);cursor:pointer;font-size:14px" data-go="${c.k}">看結果 →</button></div>`});
+ h+='</div><h2>比較對象</h2><div class="grid"><div class="card"><h3>PSO</h3><p>群體智慧（SI）</p></div><div class="card"><h3>GSA</h3><p>物理式</p></div><div class="card"><h3>DE、FEP</h3><p>演化式（EA）</p></div><div class="card"><h3>CMA-ES</h3><p>僅用於 Composite 函數的比較</p></div></div>';
+ h+='<p class="note">另：收斂分析使用 6 個搜尋代理與平移後的函數。固定維度多峰函數（F14–F23）的結果未收錄在本頁。</p>';
+ return h}
+function results(k){
+ const s=SETS[k],opps=s.algos.slice(1);
+ if(state.opp!=="全部"&&!opps.includes(state.opp))state.opp="全部";
+ const opp=state.opp;let wins=0,best=0;
+ const rows=s.rows.map(r=>{const p=r.split("|"),name=p[0],vals=p.slice(1).map(Number);
+  const min=Math.min(...vals);let items=s.algos.map((a,i)=>({a,v:vals[i],raw:p[i+1]}));
+  const isBest=vals[0]===min;if(isBest)best++;
+  let res="";
+  if(opp==="全部"){items.sort((x,y)=>x.v-y.v);res=isBest?'<span class="res win">GWO 最佳</span>':'<span class="res lose">GWO 第 '+(items.findIndex(i=>i.a==="GWO")+1)+' 名</span>'}
+  else{const o=items.find(i=>i.a===opp);items=[items[0],o].sort((x,y)=>x.v-y.v);const w=vals[0]<o.v;if(w)wins++;res=vals[0]===o.v?'<span class="res lose">平手</span>':w?'<span class="res win">GWO 勝</span>':'<span class="res lose">'+opp+' 勝</span>'}
+  const chips=items.map(i=>`<div class="chip${i.a==="GWO"?" g":""}${i.v===min&&opp==="全部"?" best":""}">${i.v===min&&opp==="全部"?"★ ":""}${i.a}<small>${fmt(i.raw)}</small></div>`).join("");
+  return`<div class="row"><div class="fn">${name}</div><div class="chips">${chips}</div>${res}</div>`}).join("");
+ const n=s.rows.length;
+ let h=`<div class="card"><h3>${s.name}｜測試重點：${s.test}</h3><p>${s.desc}</p></div><h2>選擇對手</h2><div class="ctl">${["全部",...opps].map(o=>`<button data-opp="${o}" class="${o===opp?"on":""}">${o==="全部"?"全部（排名）":"GWO vs "+o}</button>`).join("")}</div>`;
+ h+=`<div class="score">${opp==="全部"?`GWO 在 <b>${best}</b> / ${n} 題取得最佳平均值`:`GWO 對 ${opp}：<b>${wins}</b> 勝 / ${n} 題`}</div>`;
+ h+=rows+`<p class="note">每列由好到壞排列，橘框＝該題最佳；色塊為各演算法的平均值，數值越小越好。</p><div class="score"><b>${s.paper}</b></div>`;
+ return h}
+function render(){
+ nav.innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===state.tab?"on":""}">${t[1]}</button>`).join("");
+ main.innerHTML=state.tab==="design"?design():results(state.tab);
+ try{history.replaceState(null,"","#"+state.tab)}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.t){state.tab=b.dataset.t;state.opp="全部"}
+ else if(b.dataset.go){state.tab=b.dataset.go;state.opp="全部"}
+ else if(b.dataset.opp)state.opp=b.dataset.opp;else return;render();window.scrollTo(0,0)});
+const h0=(location.hash||"").slice(1);if(TABS.some(t=>t[0]===h0))state.tab=h0;
+render();
+</script>
+</body>
+</html>
