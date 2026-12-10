@@ -75,6 +75,40 @@ h3{font-size:14px;margin:12px 0 4px;color:var(--mute);font-weight:600}
  </div>
 </div>
 </div>
+<style>.xt{width:100%;border-collapse:collapse;font-size:14px}.xt td,.xt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}.xt th{color:var(--mute);font-weight:600}</style>
+<div class='wrap' style='padding-top:0'><div class='card'>
+<h3 style='margin-top:0;font-size:17px;color:var(--text)'>數字例子：一維，找 f(x) = x² 的最小值（答案是 x = 0）</h3>
+<div style='font-size:14px;color:var(--mute)'>為了好算，假設 C = 1，A 的值是示意用的（實際演算法是隨機產生）。看看同一隻狼在前期與後期，被三位領隊「建議」到哪裡。</div>
+<div class='ctl'><button id='ex1' class='p'>前期：a 大，領隊還很分散</button><button id='ex2'>後期：a 小，領隊靠近谷底</button></div>
+<svg id='exsvg' viewBox='0 0 700 150' style='width:100%;height:auto'></svg>
+<div style='overflow-x:auto'><table class='xt' id='extab'></table></div>
+<div class='say' id='exsay' style='margin:10px 0 0'></div>
+</div></div>
+<script>
+(()=>{const g=id=>document.getElementById(id);
+const SC=[{L:[1,2,-3],A:[1.5,-1.2,0.8],x:8},{L:[0.2,-0.3,0.5],A:[0.3,-0.2,0.1],x:1.5}];
+const NM=['α','β','δ'],CO=['#1b2a41','#2a7f8e','#d99a2b'];
+const f=v=>String(Math.round(v*100)/100),q=v=>v<0?'('+f(v)+')':f(v);
+function show(k){const s=SC[k],C=1;
+ const D=s.L.map(l=>Math.abs(C*l-s.x)),X=s.L.map((l,i)=>l-s.A[i]*D[i]),nw=(X[0]+X[1]+X[2])/3;
+ const all=[...s.L,s.x,...X,nw,0],mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.08,lo=mn-pad,hi=mx+pad,px=v=>30+(v-lo)/(hi-lo)*640;
+ let h=`<line x1='30' y1='95' x2='670' y2='95' style='stroke:var(--mute)' stroke-width='2'/>`;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;h+=`<text x='${px(v)}' y='142' text-anchor='middle' font-size='12' style='fill:var(--mute)'>${f(v)}</text>`}
+ h+=`<path d='M${px(0)-7} 88 L${px(0)+7} 102 M${px(0)+7} 88 L${px(0)-7} 102' stroke='#e2506b' stroke-width='2'/><text x='${px(0)}' y='120' text-anchor='middle' font-size='12' fill='#e2506b'>最小值 0</text>`;
+ X.forEach((v,i)=>{h+=`<line x1='${px(v)}' y1='48' x2='${px(nw)}' y2='88' stroke='${CO[i]}' stroke-width='1.5' stroke-dasharray='4 3'/>`});
+ s.L.forEach((l,i)=>{h+=`<circle cx='${px(l)}' cy='95' r='11' fill='${CO[i]}' stroke='#fff' stroke-width='2'/><text x='${px(l)}' y='99' text-anchor='middle' font-size='12' font-weight='700' fill='#fff'>${NM[i]}</text>`});
+ X.forEach((v,i)=>{h+=`<rect x='${px(v)-6}' y='42' width='12' height='12' transform='rotate(45 ${px(v)} 48)' fill='#fff' stroke='${CO[i]}' stroke-width='2'/><text x='${px(v)}' y='28' text-anchor='middle' font-size='12' font-weight='700' style='fill:var(--text)'>X${i+1}=${f(v)}</text>`});
+ h+=`<circle cx='${px(s.x)}' cy='95' r='8' fill='#e2506b' stroke='#fff' stroke-width='2'/><text x='${px(s.x)}' y='76' text-anchor='middle' font-size='12' fill='#e2506b'>起點 ${f(s.x)}</text>`;
+ h+=`<circle cx='${px(nw)}' cy='95' r='8' fill='none' stroke='#e2506b' stroke-width='3'/><text x='${px(nw)}' y='76' text-anchor='middle' font-size='12' font-weight='700' fill='#e2506b'>新位置 ${f(nw)}</text>`;
+ g('exsvg').innerHTML=h;
+ let t=`<tr><th>領隊</th><th>位置</th><th>A</th><th>距離 D = |C·領隊 − X|</th><th>建議位置 = 領隊 − A·D</th></tr>`;
+ s.L.forEach((l,i)=>{t+=`<tr><td style='color:${CO[i]};font-weight:700'>${NM[i]}</td><td>${l}</td><td>${s.A[i]}</td><td>|${q(l)} − ${q(s.x)}| = ${f(D[i])}</td><td>X${i+1} = ${q(l)} − ${q(s.A[i])}×${f(D[i])} = <b>${f(X[i])}</b></td></tr>`});
+ t+=`<tr><td colspan='5' style='text-align:left'>新位置 = (X₁ + X₂ + X₃) ÷ 3 = (${q(X[0])} + ${q(X[1])} + ${q(X[2])}) ÷ 3 = <b>${f(nw)}</b></td></tr>`;
+ g('extab').innerHTML=t;
+ g('exsay').textContent=k===0?'狼從 '+f(s.x)+' 一下跳到 '+f(nw)+'。三個建議（'+f(X[0])+'、'+f(X[1])+'、'+f(X[2])+'）差得很遠，平均後狼跳得很大，這就是探索。':'狼從 '+f(s.x)+' 移到 '+f(nw)+'，離答案 0 只剩 '+f(Math.abs(nw))+'。三個建議都很靠近 0，狼穩穩落在谷底附近，這就是開發（收斂）。';
+ g('ex1').className=k===0?'p':'';g('ex2').className=k===1?'p':'';}
+g('ex1').onclick=()=>show(0);g('ex2').onclick=()=>show(1);show(0);})();
+</script>
 <script>
 const $=id=>document.getElementById(id),B=5,T=60;
 const FN={sphere:{f:(x,y)=>x*x+y*y,d:"Sphere 只有一個碗底，狼群很快就能收斂。"},
@@ -122,7 +156,7 @@ function panel(){$("it").textContent=t+" / "+T;$("best").textContent=fmt(lead[0]
  else if(a>1)s="探索階段：a="+a.toFixed(2)+"，|A| 常大於 1，狼群會離開 α、β、δ 四散搜尋，避免卡在局部最小值。";
  else s="開發階段：a="+a.toFixed(2)+"，|A| 多半小於 1，狼群向 α、β、δ 靠攏，精細搜尋最佳解附近。";
  $("say").textContent=s+" "+(t===0?FN[fnKey].d:"");
- $("fa").textContent=a.toFixed(2);$("fr").textContent="−"+(2*a).toFixed(2)+", "+(2*a).toFixed(2);
+ $("fa").textContent=a.toFixed(2);$("fr").textContent="−"+a.toFixed(2)+", "+a.toFixed(2);
  if(t<T&&demo){const q=v=>"("+v[0].toFixed(2)+", "+v[1].toFixed(2)+")";$("live").innerHTML="X₁ = "+q(demo[0])+"<br>X₂ = "+q(demo[1])+"<br>X₃ = "+q(demo[2])+"<br>→ X(t+1) = "+q(Xnew[0])}else $("live").textContent="（動畫已結束）";
  chart()}
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
