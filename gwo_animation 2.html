@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GWO 搜尋動畫</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--text:#1f2a37;--mute:#5b6573;--line:#dde2e9;--teal:#2a7f8e;--amber:#d99a2b;--navy:#1b2a41;--tint:#fff3d6;--chip:#eef2f6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111821;--card:#1a2431;--text:#e6ebf1;--mute:#9aa6b5;--line:#2c3a4b;--teal:#4db3c4;--amber:#e8b04a;--navy:#e6ebf1;--tint:#3a3220;--chip:#243142;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111821;--card:#1a2431;--text:#e6ebf1;--mute:#9aa6b5;--line:#2c3a4b;--teal:#4db3c4;--amber:#e8b04a;--navy:#e6ebf1;--tint:#3a3220;--chip:#243142;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:25px;margin:6px 0 2px}.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:760px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+canvas{display:block;width:100%;border-radius:8px}
+#cv{aspect-ratio:1/1}#cv2{height:120px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer}
+button.p{background:var(--teal);border-color:var(--teal);color:#fff}
+label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat div{background:var(--chip);border-radius:8px;padding:8px 10px;font-size:13px;color:var(--mute)}
+.stat b{display:block;font-size:20px;color:var(--text)}
+.bar{height:10px;background:var(--chip);border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--teal);width:100%}
+.say{background:var(--tint);border-left:5px solid var(--amber);border-radius:6px;padding:10px 12px;font-size:15px;margin-bottom:10px;min-height:68px}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin-top:8px}
+.leg span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}
+h3{font-size:14px;margin:12px 0 4px;color:var(--mute);font-weight:600}
+.main>.card:first-child{grid-row:span 2}
+@media(max-width:760px){.main>.card:first-child{grid-row:auto}}
+.eq{background:var(--chip);border-radius:8px;padding:6px 10px;margin:6px 0;font-family:"Cambria Math","Times New Roman",serif;font-size:16px;font-style:italic}
+.eq small{display:block;font-family:"Noto Sans TC",sans-serif;font-style:normal;font-size:12px;color:var(--mute);margin-top:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>GWO 搜尋動畫</h1>
+<p class="sub">看狼群怎麼找最小值：地圖越亮代表函數值越小，最小值（獵物）在正中央，但狼群事先不知道。</p>
+<div class="main">
+ <div class="card">
+  <canvas id="cv"></canvas>
+  <div class="leg"><span style="--c:#1b2a41">α 最佳解</span><span style="--c:#2a7f8e">β 第二佳</span><span style="--c:#d99a2b">δ 第三佳</span><span style="--c:#8a94a3">ω 其他狼</span><span style="--c:#e2506b">被追蹤的那隻狼</span></div>
+  <div class="ctl">
+   <button class="p" id="play">暫停</button><button id="step">下一步</button><button id="reset">重來</button>
+   <select id="fn"><option value="sphere">Sphere（單峰）</option><option value="rastrigin" selected>Rastrigin（多峰）</option><option value="ackley">Ackley（多峰）</option></select>
+   <select id="n"><option>10</option><option selected>30</option><option>50</option></select><label>狼數</label>
+  </div>
+  <div class="ctl"><label>速度 <input type="range" id="spd" min="0.5" max="4" step="0.5" value="1.5"></label><label><input type="checkbox" id="demo" checked>顯示一隻狼的更新過程</label></div>
+ </div>
+ <div class="card">
+  <div class="say" id="say"></div>
+  <div class="stat"><div>迭代<b id="it">0 / 60</b></div><div>目前最佳值 f(α)<b id="best">-</b></div></div>
+  <div>參數 a（2 → 0）：<b id="av">2.00</b></div><div class="bar"><i id="abar"></i></div>
+  <div>本輪 |A| &gt; 1 的比例（探索）：<b id="rt">-</b></div><div class="bar"><i id="rbar" style="background:var(--amber)"></i></div>
+  <h3>最佳適應值收斂曲線（對數刻度）</h3>
+  <canvas id="cv2"></canvas>
+  <h3>怎麼看那隻粉紅色的狼？</h3>
+  <div style="font-size:13px;color:var(--mute)">三個空心菱形 X₁、X₂、X₃ 是 α、β、δ 各自「建議」的新位置（公式 3.6），狼最後移到它們的平均位置（公式 3.7）。a 大時建議點很分散；a 小時三點靠近，狼就收斂了。</div>
+ </div>
+ <div class="card"><h3 style="margin-top:0">對應的公式（論文 3.3–3.7）</h3>
+ <div class="eq">A = 2a·r₁ − a<small>(3.3) 控制步伐：a 大，A 的範圍就大（探索）</small></div>
+ <div class="eq">C = 2·r₂<small>(3.4) 隨機權重，讓狼偶爾高估或低估領導者的位置</small></div>
+ <div class="eq">D<sub>α</sub> = |C₁·X<sub>α</sub> − X|<small>(3.5) 畫面上的虛線：狼到 α 的距離（β、δ 同理）</small></div>
+ <div class="eq">X₁ = X<sub>α</sub> − A₁·D<sub>α</sub><small>(3.6) 畫面上的菱形：α 的建議位置（X₂、X₃ 同理）</small></div>
+ <div class="eq">X(t+1) = (X₁ + X₂ + X₃) / 3<small>(3.7) 狼的新位置＝三個菱形的平均</small></div>
+ <h3>此刻的數值（粉紅色那隻狼）</h3>
+ <div style="font-size:13px;color:var(--mute)">a = <b id="fa">2.00</b>，A 的範圍 = [<b id="fr"></b>]</div>
+ <div class="eq" id="live" style="font-size:13px;font-style:normal"></div>
+ </div>
+</div>
+</div>
+<style>.xt{width:100%;border-collapse:collapse;font-size:14px}.xt td,.xt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}.xt th{color:var(--mute);font-weight:600}</style>
+<div class='wrap' style='padding-top:0'><div class='card'>
+<h3 style='margin-top:0;font-size:17px;color:var(--text)'>數字例子：一維，找 f(x) = x² 的最小值（答案是 x = 0）</h3>
+<div style='font-size:14px;color:var(--mute)'>為了好算，假設 C = 1，A 的值是示意用的（實際演算法是隨機產生）。看看同一隻狼在前期與後期，被三位領隊「建議」到哪裡。</div>
+<div class='ctl'><button id='ex1' class='p'>前期：a 大，領隊還很分散</button><button id='ex2'>後期：a 小，領隊靠近谷底</button></div>
+<svg id='exsvg' viewBox='0 0 700 150' style='width:100%;height:auto'></svg>
+<div style='overflow-x:auto'><table class='xt' id='extab'></table></div>
+<div class='say' id='exsay' style='margin:10px 0 0'></div>
+</div></div>
+<script>
+(()=>{const g=id=>document.getElementById(id);
+const SC=[{L:[1,2,-3],A:[1.5,-1.2,0.8],x:8},{L:[0.2,-0.3,0.5],A:[0.3,-0.2,0.1],x:1.5}];
+const NM=['α','β','δ'],CO=['#1b2a41','#2a7f8e','#d99a2b'];
+const f=v=>String(Math.round(v*100)/100),q=v=>v<0?'('+f(v)+')':f(v);
+function show(k){const s=SC[k],C=1;
+ const D=s.L.map(l=>Math.abs(C*l-s.x)),X=s.L.map((l,i)=>l-s.A[i]*D[i]),nw=(X[0]+X[1]+X[2])/3;
+ const all=[...s.L,s.x,...X,nw,0],mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.08,lo=mn-pad,hi=mx+pad,px=v=>30+(v-lo)/(hi-lo)*640;
+ let h=`<line x1='30' y1='95' x2='670' y2='95' style='stroke:var(--mute)' stroke-width='2'/>`;
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;h+=`<text x='${px(v)}' y='142' text-anchor='middle' font-size='12' style='fill:var(--mute)'>${f(v)}</text>`}
+ h+=`<path d='M${px(0)-7} 88 L${px(0)+7} 102 M${px(0)+7} 88 L${px(0)-7} 102' stroke='#e2506b' stroke-width='2'/><text x='${px(0)}' y='120' text-anchor='middle' font-size='12' fill='#e2506b'>最小值 0</text>`;
+ X.forEach((v,i)=>{h+=`<line x1='${px(v)}' y1='48' x2='${px(nw)}' y2='88' stroke='${CO[i]}' stroke-width='1.5' stroke-dasharray='4 3'/>`});
+ s.L.forEach((l,i)=>{h+=`<circle cx='${px(l)}' cy='95' r='11' fill='${CO[i]}' stroke='#fff' stroke-width='2'/><text x='${px(l)}' y='99' text-anchor='middle' font-size='12' font-weight='700' fill='#fff'>${NM[i]}</text>`});
+ X.forEach((v,i)=>{h+=`<rect x='${px(v)-6}' y='42' width='12' height='12' transform='rotate(45 ${px(v)} 48)' fill='#fff' stroke='${CO[i]}' stroke-width='2'/><text x='${px(v)}' y='28' text-anchor='middle' font-size='12' font-weight='700' style='fill:var(--text)'>X${i+1}=${f(v)}</text>`});
+ h+=`<circle cx='${px(s.x)}' cy='95' r='8' fill='#e2506b' stroke='#fff' stroke-width='2'/><text x='${px(s.x)}' y='76' text-anchor='middle' font-size='12' fill='#e2506b'>起點 ${f(s.x)}</text>`;
+ h+=`<circle cx='${px(nw)}' cy='95' r='8' fill='none' stroke='#e2506b' stroke-width='3'/><text x='${px(nw)}' y='76' text-anchor='middle' font-size='12' font-weight='700' fill='#e2506b'>新位置 ${f(nw)}</text>`;
+ g('exsvg').innerHTML=h;
+ let t=`<tr><th>領隊</th><th>位置</th><th>A</th><th>距離 D = |C·領隊 − X|</th><th>建議位置 = 領隊 − A·D</th></tr>`;
+ s.L.forEach((l,i)=>{t+=`<tr><td style='color:${CO[i]};font-weight:700'>${NM[i]}</td><td>${l}</td><td>${s.A[i]}</td><td>|${q(l)} − ${q(s.x)}| = ${f(D[i])}</td><td>X${i+1} = ${q(l)} − ${q(s.A[i])}×${f(D[i])} = <b>${f(X[i])}</b></td></tr>`});
+ t+=`<tr><td colspan='5' style='text-align:left'>新位置 = (X₁ + X₂ + X₃) ÷ 3 = (${q(X[0])} + ${q(X[1])} + ${q(X[2])}) ÷ 3 = <b>${f(nw)}</b></td></tr>`;
+ g('extab').innerHTML=t;
+ g('exsay').textContent=k===0?'狼從 '+f(s.x)+' 一下跳到 '+f(nw)+'。三個建議（'+f(X[0])+'、'+f(X[1])+'、'+f(X[2])+'）差得很遠，平均後狼跳得很大，這就是探索。':'狼從 '+f(s.x)+' 移到 '+f(nw)+'，離答案 0 只剩 '+f(Math.abs(nw))+'。三個建議都很靠近 0，狼穩穩落在谷底附近，這就是開發（收斂）。';
+ g('ex1').className=k===0?'p':'';g('ex2').className=k===1?'p':'';}
+g('ex1').onclick=()=>show(0);g('ex2').onclick=()=>show(1);show(0);})();
+</script>
+<script>
+const $=id=>document.getElementById(id),B=5,T=60;
+const FN={sphere:{f:(x,y)=>x*x+y*y,d:"Sphere 只有一個碗底，狼群很快就能收斂。"},
+rastrigin:{f:(x,y)=>20+x*x-10*Math.cos(2*Math.PI*x)+y*y-10*Math.cos(2*Math.PI*y),d:"Rastrigin 到處是小坑（局部最小值），要靠探索才不會卡住。"},
+ackley:{f:(x,y)=>-20*Math.exp(-0.2*Math.sqrt((x*x+y*y)/2))-Math.exp((Math.cos(2*Math.PI*x)+Math.cos(2*Math.PI*y))/2)+20+Math.E,d:"Ackley 外圍平坦、中心有一個深坑，容易迷路。"}};
+const cv=$("cv"),ctx=cv.getContext("2d"),c2=$("cv2"),x2=c2.getContext("2d"),heat=document.createElement("canvas");
+let S=400,dpr=1,fnKey="rastrigin",N=30,X,Xold,Xnew,lead,t,hist,trail,demo,prog,playing=true,ratio=0,a=2,last=0;
+const COL=["#1b2a41","#2a7f8e","#d99a2b"],GR=["α","β","δ"];
+const f=p=>FN[fnKey].f(p[0],p[1]),cl=v=>Math.max(-B,Math.min(B,v));
+function buildHeat(){const R=160;heat.width=heat.height=R;const h=heat.getContext("2d"),im=h.createImageData(R,R),v=[];let mx=0;
+ for(let j=0;j<R;j++)for(let i=0;i<R;i++){const x=(i/(R-1)*2-1)*B,y=(1-j/(R-1)*2)*B,q=Math.log(1+FN[fnKey].f(x,y));v.push(q);if(q>mx)mx=q}
+ const st=[[250,236,200],[120,180,195],[27,42,65]];
+ v.forEach((q,k)=>{const u=q/mx,s=u<.5?0:1,w=u<.5?u*2:(u-.5)*2,a0=st[s],b0=st[s+1];for(let c=0;c<3;c++)im.data[k*4+c]=a0[c]+(b0[c]-a0[c])*w;im.data[k*4+3]=255});h.putImageData(im,0,0)}
+function upLead(){X.forEach(p=>{const s=f(p),e={p:p.slice(),s};if(s<lead[0].s){lead[2]=lead[1];lead[1]=lead[0];lead[0]=e}else if(s<lead[1].s){lead[2]=lead[1];lead[1]=e}else if(s<lead[2].s)lead[2]=e})}
+function prep(){a=2*(1-t/T);let cnt=0,tot=0;Xold=X.map(p=>p.slice());
+ Xnew=X.map((p,i)=>{const cand=[];for(let k=0;k<3;k++){const q=[0,0];for(let d=0;d<2;d++){const A=2*a*Math.random()-a,C=2*Math.random(),D=Math.abs(C*lead[k].p[d]-p[d]);q[d]=lead[k].p[d]-A*D;tot++;if(Math.abs(A)>1)cnt++}cand.push(q)}
+  if(i===0)demo=cand;return[cl((cand[0][0]+cand[1][0]+cand[2][0])/3),cl((cand[0][1]+cand[1][1]+cand[2][1])/3)]});
+ ratio=cnt/tot;prog=0}
+function commit(){trail.unshift(Xold);trail.length=Math.min(trail.length,5);X=Xnew;t++;upLead();hist.push(lead[0].s);
+ if(t>=T){playing=false;$("play").textContent="播放";a=0}else prep()}
+function init(){fnKey=$("fn").value;N=+$("n").value;buildHeat();
+ X=Array.from({length:N},()=>[(Math.random()*2-1)*B,(Math.random()*2-1)*B]);lead=[0,1,2].map(()=>({p:[0,0],s:Infinity}));
+ upLead();t=0;hist=[lead[0].s];trail=[];playing=true;$("play").textContent="暫停";prep()}
+const g=p=>[(p[0]+B)/(2*B)*S,(1-(p[1]+B)/(2*B))*S];
+function dot(p,r,fill,stroke){const q=g(p);ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.lineWidth=1.5;ctx.strokeStyle=stroke;ctx.stroke()}}
+function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(heat,0,0,S,S);
+ trail.forEach((snap,j)=>{ctx.globalAlpha=.28*(1-j/5);snap.forEach(p=>dot(p,2.5,"#1b2a41"))});ctx.globalAlpha=1;
+ const e=prog<1?prog*prog*(3-2*prog):1,cur=Xold.map((p,i)=>[p[0]+(Xnew[i][0]-p[0])*e,p[1]+(Xnew[i][1]-p[1])*e]);
+ const showD=$("demo").checked&&t<T;
+ if(showD){ctx.setLineDash([5,4]);ctx.lineWidth=1.5;for(let k=0;k<3;k++){const a1=g(Xold[0]),b1=g(lead[k].p);ctx.strokeStyle=COL[k];ctx.globalAlpha=.8;ctx.beginPath();ctx.moveTo(a1[0],a1[1]);ctx.lineTo(b1[0],b1[1]);ctx.stroke();
+   const c1=g(demo[k]),m=g(Xnew[0]);ctx.globalAlpha=.6;ctx.beginPath();ctx.moveTo(c1[0],c1[1]);ctx.lineTo(m[0],m[1]);ctx.stroke()}ctx.setLineDash([]);ctx.globalAlpha=1;
+  demo.forEach((q,k)=>{const c=g(q);ctx.save();ctx.translate(c[0],c[1]);ctx.rotate(Math.PI/4);ctx.strokeStyle=COL[k];ctx.lineWidth=2;ctx.fillStyle="#fff";ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);ctx.restore();ctx.fillStyle="#1f2a37";ctx.font="bold 11px sans-serif";ctx.fillText("X"+(k+1),c[0]+8,c[1]-6)})}
+ cur.forEach((p,i)=>{if(i>0)dot(p,4,"rgba(31,42,55,.85)","#fff")});
+ dot(cur[0],6.5,"#e2506b","#fff");
+ lead.forEach((l,k)=>{const q=g(l.p);ctx.beginPath();ctx.arc(q[0],q[1],10,0,7);ctx.fillStyle=COL[k];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(GR[k],q[0],q[1]+.5);ctx.textAlign="left";ctx.textBaseline="alphabetic"});
+ const m=g([0,0]);ctx.strokeStyle="#e2506b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m[0]-7,m[1]);ctx.lineTo(m[0]+7,m[1]);ctx.moveTo(m[0],m[1]-7);ctx.lineTo(m[0],m[1]+7);ctx.stroke();
+ panel()}
+function chart(){const W=c2.clientWidth,H=120;x2.setTransform(dpr,0,0,dpr,0,0);x2.clearRect(0,0,W,H);const cs=getComputedStyle(document.body);x2.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line");x2.strokeRect(.5,.5,W-1,H-1);
+ const v=hist.map(s=>Math.log10(Math.max(s,1e-12)));if(v.length<2)return;const mx=Math.max(...v),mn=Math.min(...v),r=Math.max(mx-mn,1);
+ x2.beginPath();v.forEach((y,i)=>{const px=6+(W-12)*i/T,py=H-8-(H-16)*(y-mn)/r;i?x2.lineTo(px,py):x2.moveTo(px,py)});x2.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--teal");x2.lineWidth=2.5;x2.stroke()}
+function fmt(v){return v===0?"0":(v<.001||v>=1000)?v.toExponential(2):v.toFixed(4)}
+function panel(){$("it").textContent=t+" / "+T;$("best").textContent=fmt(lead[0].s);$("av").textContent=a.toFixed(2);$("abar").style.width=(a/2*100)+"%";
+ $("rt").textContent=t<T?Math.round(ratio*100)+"%":"-";$("rbar").style.width=(t<T?ratio*100:0)+"%";
+ let s;if(t>=T)s="跑完了！最終 α 的函數值為 "+fmt(lead[0].s)+"，越接近 0 越好。按「重來」可再跑一次（每次隨機起點都不同）。";
+ else if(a>1)s="探索階段：a="+a.toFixed(2)+"，|A| 常大於 1，狼群會離開 α、β、δ 四散搜尋，避免卡在局部最小值。";
+ else s="開發階段：a="+a.toFixed(2)+"，|A| 多半小於 1，狼群向 α、β、δ 靠攏，精細搜尋最佳解附近。";
+ $("say").textContent=s+" "+(t===0?FN[fnKey].d:"");
+ $("fa").textContent=a.toFixed(2);$("fr").textContent="−"+a.toFixed(2)+", "+a.toFixed(2);
+ if(t<T&&demo){const q=v=>"("+v[0].toFixed(2)+", "+v[1].toFixed(2)+")";$("live").innerHTML="X₁ = "+q(demo[0])+"<br>X₂ = "+q(demo[1])+"<br>X₃ = "+q(demo[2])+"<br>→ X(t+1) = "+q(Xnew[0])}else $("live").textContent="（動畫已結束）";
+ chart()}
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+ if(playing&&t<T){prog+=dt*(+$("spd").value)/.9;if(prog>=1){prog=1;draw();commit()}}
+ draw();requestAnimationFrame(frame)}
+function size(){dpr=window.devicePixelRatio||1;S=cv.clientWidth;cv.width=cv.height=S*dpr;c2.width=c2.clientWidth*dpr;c2.height=120*dpr}
+$("play").onclick=()=>{if(t>=T){init();return}playing=!playing;$("play").textContent=playing?"暫停":"播放"};
+$("step").onclick=()=>{playing=false;$("play").textContent="播放";if(t<T){prog=1;commit()}};
+$("reset").onclick=init;$("fn").onchange=init;$("n").onchange=init;
+addEventListener("resize",size);size();init();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
