@@ -41,7 +41,7 @@ h3{font-size:14px;margin:12px 0 4px;color:var(--mute);font-weight:600}
 <body>
 <div class="wrap">
 <h1>GWO 搜尋動畫</h1>
-<p class="sub">看狼群怎麼找最小值：地圖越亮代表函數值越小，紅色十字是最小值（獵物）的位置，每次重來都會換位置，但狼群事先不知道。</p>
+<p class="sub">看狼群怎麼找最小值：地圖越亮代表函數值越小，最小值（獵物）在正中央，但狼群事先不知道。</p>
 <div class="main">
  <div class="card">
   <canvas id="cv"></canvas>
@@ -115,11 +115,11 @@ const FN={sphere:{f:(x,y)=>x*x+y*y,d:"Sphere 只有一個碗底，狼群很快�
 rastrigin:{f:(x,y)=>20+x*x-10*Math.cos(2*Math.PI*x)+y*y-10*Math.cos(2*Math.PI*y),d:"Rastrigin 到處是小坑（局部最小值），要靠探索才不會卡住。"},
 ackley:{f:(x,y)=>-20*Math.exp(-0.2*Math.sqrt((x*x+y*y)/2))-Math.exp((Math.cos(2*Math.PI*x)+Math.cos(2*Math.PI*y))/2)+20+Math.E,d:"Ackley 外圍平坦、中心有一個深坑，容易迷路。"}};
 const cv=$("cv"),ctx=cv.getContext("2d"),c2=$("cv2"),x2=c2.getContext("2d"),heat=document.createElement("canvas");
-let SX=0,SY=0,S=400,dpr=1,fnKey="rastrigin",N=30,X,Xold,Xnew,lead,t,hist,trail,demo,prog,playing=true,ratio=0,a=2,last=0;
+let S=400,dpr=1,fnKey="rastrigin",N=30,X,Xold,Xnew,lead,t,hist,trail,demo,prog,playing=true,ratio=0,a=2,last=0;
 const COL=["#1b2a41","#2a7f8e","#d99a2b"],GR=["α","β","δ"];
-const f=p=>FN[fnKey].f(p[0]-SX,p[1]-SY),cl=v=>Math.max(-B,Math.min(B,v));
+const f=p=>FN[fnKey].f(p[0],p[1]),cl=v=>Math.max(-B,Math.min(B,v));
 function buildHeat(){const R=160;heat.width=heat.height=R;const h=heat.getContext("2d"),im=h.createImageData(R,R),v=[];let mx=0;
- for(let j=0;j<R;j++)for(let i=0;i<R;i++){const x=(i/(R-1)*2-1)*B,y=(1-j/(R-1)*2)*B,q=Math.log(1+FN[fnKey].f(x-SX,y-SY));v.push(q);if(q>mx)mx=q}
+ for(let j=0;j<R;j++)for(let i=0;i<R;i++){const x=(i/(R-1)*2-1)*B,y=(1-j/(R-1)*2)*B,q=Math.log(1+FN[fnKey].f(x,y));v.push(q);if(q>mx)mx=q}
  const st=[[250,236,200],[120,180,195],[27,42,65]];
  v.forEach((q,k)=>{const u=q/mx,s=u<.5?0:1,w=u<.5?u*2:(u-.5)*2,a0=st[s],b0=st[s+1];for(let c=0;c<3;c++)im.data[k*4+c]=a0[c]+(b0[c]-a0[c])*w;im.data[k*4+3]=255});h.putImageData(im,0,0)}
 function upLead(){X.forEach(p=>{const s=f(p),e={p:p.slice(),s};if(s<lead[0].s){lead[2]=lead[1];lead[1]=lead[0];lead[0]=e}else if(s<lead[1].s){lead[2]=lead[1];lead[1]=e}else if(s<lead[2].s)lead[2]=e})}
@@ -129,7 +129,7 @@ function prep(){a=2*(1-t/T);let cnt=0,tot=0;Xold=X.map(p=>p.slice());
  ratio=cnt/tot;prog=0}
 function commit(){trail.unshift(Xold);trail.length=Math.min(trail.length,5);X=Xnew;t++;upLead();hist.push(lead[0].s);
  if(t>=T){playing=false;$("play").textContent="播放";a=0}else prep()}
-function init(){fnKey=$("fn").value;N=+$("n").value;const rr=2+Math.random()*1.2,an=Math.random()*6.283;SX=rr*Math.cos(an);SY=rr*Math.sin(an);buildHeat();
+function init(){fnKey=$("fn").value;N=+$("n").value;buildHeat();
  X=Array.from({length:N},()=>[(Math.random()*2-1)*B,(Math.random()*2-1)*B]);lead=[0,1,2].map(()=>({p:[0,0],s:Infinity}));
  upLead();t=0;hist=[lead[0].s];trail=[];playing=true;$("play").textContent="暫停";prep()}
 const g=p=>[(p[0]+B)/(2*B)*S,(1-(p[1]+B)/(2*B))*S];
@@ -144,7 +144,7 @@ function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.drawImage(heat,0,0,S,S);
  cur.forEach((p,i)=>{if(i>0)dot(p,4,"rgba(31,42,55,.85)","#fff")});
  dot(cur[0],6.5,"#e2506b","#fff");
  lead.forEach((l,k)=>{const q=g(l.p);ctx.beginPath();ctx.arc(q[0],q[1],10,0,7);ctx.fillStyle=COL[k];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#fff";ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(GR[k],q[0],q[1]+.5);ctx.textAlign="left";ctx.textBaseline="alphabetic"});
- const m=g([SX,SY]);ctx.strokeStyle="#e2506b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m[0]-7,m[1]);ctx.lineTo(m[0]+7,m[1]);ctx.moveTo(m[0],m[1]-7);ctx.lineTo(m[0],m[1]+7);ctx.stroke();
+ const m=g([0,0]);ctx.strokeStyle="#e2506b";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(m[0]-7,m[1]);ctx.lineTo(m[0]+7,m[1]);ctx.moveTo(m[0],m[1]-7);ctx.lineTo(m[0],m[1]+7);ctx.stroke();
  panel()}
 function chart(){const W=c2.clientWidth,H=120;x2.setTransform(dpr,0,0,dpr,0,0);x2.clearRect(0,0,W,H);const cs=getComputedStyle(document.body);x2.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line");x2.strokeRect(.5,.5,W-1,H-1);
  const v=hist.map(s=>Math.log10(Math.max(s,1e-12)));if(v.length<2)return;const mx=Math.max(...v),mn=Math.min(...v),r=Math.max(mx-mn,1);
