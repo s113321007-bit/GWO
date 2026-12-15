@@ -79,12 +79,12 @@ function draw(){const cs=getComputedStyle(document.documentElement);ctx.setTrans
  if(p4>0){ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px(x[0]),py(x[1]));ctx.lineTo(px(m[0]),py(m[1]));ctx.lineWidth=2;ctx.strokeStyle=WC;ctx.stroke();ctx.setLineDash([]);dot(x[0],x[1],7,"rgba(232,72,58,.25)",WC);lbl("Move",lp(x[0],m[0],.5),lp(x[1],m[1],.5),WC,8,-8)}
  const wx=lp(x[0],m[0],p4),wy=lp(x[1],m[1],p4);dot(wx,wy,9,WC,"#fff");lbl("ω",wx,wy,WC,12,-8);
  L.forEach(l=>{dot(l.p[0],l.p[1],12,l.c,"#fff");ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText(l.n,px(l.p[0]),py(l.p[1])+4.5);ctx.textAlign="left"});
- const i=ph<.2?0:ph<.45?1:ph<.7?2:ph<.85?3:4;if(i!==idx){idx=i;$("say").textContent=TXT[i];$("f1").className="eq"+(i===1?" on":"");$("f2").className="eq"+(i===2?" on":"");$("f3").className="eq"+(i>=3?" on":"")}
+ const i=ph<=.2?0:ph<=.45?1:ph<=.7?2:ph<=.85?3:4;if(i!==idx){idx=i;$("say").textContent=TXT[i];$("f1").className="eq"+(i===1?" on":"");$("f2").className="eq"+(i===2?" on":"");$("f3").className="eq"+(i>=3?" on":"")}
  $("num").innerHTML="第 <b>"+(step+1)+" / "+N+"</b> 步　a = <b>"+d.a.toFixed(2)+"</b><br>圈半徑 = a×D：α <b>"+(d.a*d.Dm[0]).toFixed(1)+"</b>、β <b>"+(d.a*d.Dm[1]).toFixed(1)+"</b>、δ <b>"+(d.a*d.Dm[2]).toFixed(1)+"</b>；大圈 R = <b>"+d.R.toFixed(1)+"</b>"}
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(playing){ph+=dt*(+$("spd").value)/4;if(ph>=1)commit()}draw();requestAnimationFrame(frame)}
 function size(){dpr=window.devicePixelRatio||1;S=cv.clientWidth;cv.width=cv.height=S*dpr}
 $("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"暫停":"播放"};
-$("next").onclick=()=>{playing=false;$("play").textContent="播放";const B=[0,.2,.45,.7,.85,1],n=B.find(b=>b>ph+1e-6);if(n>=1)commit();else ph=n};
+$("next").onclick=()=>{playing=false;$("play").textContent="播放";if(ph>=1-1e-6){commit();ph=.2;return}const B=[.2,.45,.7,.85,1],n=B.find(b=>b>ph+1e-6);ph=n};
 $("reset").onclick=reset;$("a").oninput=()=>{if(!$("auto").checked)prep()};$("auto").onchange=prep;
 addEventListener("resize",size);size();reset();requestAnimationFrame(frame);
 </script>
