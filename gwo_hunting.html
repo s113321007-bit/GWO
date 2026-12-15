@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GWO 狩獵位置更新動畫</title>
+<meta name="claude:search" content="Grey Wolf Optimizer 狩獵位置更新動畫：一隻 omega 狼依 alpha、beta、delta 三位領隊的建議位置取平均後移動，並畫出由參數 a 決定大小的虛線範圍圈。仿論文 Fig. 4。">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--text:#1f2a37;--mute:#5b6573;--line:#dde2e9;--teal:#2a7f8e;--amber:#d99a2b;--tint:#fff3d6;--chip:#eef2f6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111821;--card:#1a2431;--text:#e6ebf1;--mute:#9aa6b5;--line:#2c3a4b;--teal:#4db3c4;--amber:#e8b04a;--tint:#3a3220;--chip:#243142;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111821;--card:#1a2431;--text:#e6ebf1;--mute:#9aa6b5;--line:#2c3a4b;--teal:#4db3c4;--amber:#e8b04a;--tint:#3a3220;--chip:#243142;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:25px;margin:6px 0 2px}.sub{color:var(--mute);margin:0 0 14px;font-size:15px}
+.main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:760px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+canvas{display:block;width:100%;aspect-ratio:1/1;border-radius:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:8px;cursor:pointer}
+button.p{background:var(--teal);border-color:var(--teal);color:#fff}
+label{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.say{background:var(--tint);border-left:5px solid var(--amber);border-radius:6px;padding:10px 12px;font-size:15px;min-height:84px;margin-bottom:10px}
+.eq{background:var(--chip);border-radius:8px;padding:6px 10px;margin:6px 0;font-family:"Cambria Math","Times New Roman",serif;font-style:italic;font-size:16px;border:2px solid transparent}
+.eq.on{border-color:var(--amber);background:var(--tint)}
+.eq small{display:block;font-family:"Noto Sans TC",sans-serif;font-style:normal;font-size:12px;color:var(--mute)}
+.num{font-size:13px;color:var(--mute);margin-top:8px}.num b{color:var(--text)}
+.leg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute);margin-top:8px}
+.leg span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>GWO 狩獵位置更新動畫</h1>
+<p class="sub">對應論文公式 3.5–3.7 與 Fig. 4：一隻 ω 狼怎麼依 α、β、δ 的建議移動。為了簡化，這裡把 C 設為 1，三位領隊固定不動。</p>
+<div class="main">
+ <div class="card">
+  <canvas id="cv"></canvas>
+  <div class="leg"><span style="--c:#1fa6c4">α</span><span style="--c:#a23bd1">β</span><span style="--c:#2e9e5b">δ</span><span style="--c:#e8483a">ω 狼</span><span style="--c:#f0a81c">估計的獵物位置</span></div>
+  <div class="ctl"><button class="p" id="play">暫停</button><button id="next">下一階段</button><button id="reset">重來</button></div>
+  <div class="ctl"><label><input type="checkbox" id="auto">自動讓 a 從 2 降到 0</label><label>手動調 a <input type="range" id="a" min="0" max="2" step="0.05" value="0.7"></label><label>速度 <input type="range" id="spd" min="0.5" max="3" step="0.25" value="1.25"></label></div>
+ </div>
+ <div class="card">
+  <div class="say" id="say"></div>
+  <div class="eq" id="f1">D<sub>α</sub> = |C₁·X<sub>α</sub> − X|<small>(3.5) 狼到領隊的距離（β、δ 同理）</small></div>
+  <div class="eq" id="f2">X₁ = X<sub>α</sub> − A₁·D<sub>α</sub><small>(3.6) 領隊的建議位置（X₂、X₃ 同理）</small></div>
+  <div class="eq" id="f3">X(t+1) = (X₁ + X₂ + X₃) / 3<small>(3.7) 三個建議取平均，就是狼的新位置</small></div>
+  <div class="num" id="num"></div>
+  <div class="num">虛線圈的半徑 = a × D，是該領隊的建議位置最遠能落在哪裡。a = 2 時圈很大，只看得到一小段弧線；a 越小圈越小，建議點就越集中。</div>
+ </div>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id),W=16,N=20,TXT=["① 先看範圍：每位領隊周圍的虛線圈，半徑是 a × D，代表它的建議位置最遠能到哪裡。","② 量距離：ω 狼先量出自己到 α、β、δ 的距離 D（公式 3.5）。","③ 領隊給建議：X₁、X₂、X₃ 在各自的圈內隨機落點（公式 3.6）。","④ 取平均：三個建議的平均就是新位置。大圈是它可能落點的最大範圍，圓心是估計的獵物位置。","⑤ 移動：狼走到新位置（公式 3.7）。之後 a 變小，圈縮小，狼就越來越穩地靠近領隊。"];
+const L=[{p:[-4,5],c:"#1fa6c4",n:"α"},{p:[5,6.5],c:"#a23bd1",n:"β"},{p:[-6,-3],c:"#2e9e5b",n:"δ"}],SUB=["₁","₂","₃"],WC="#e8483a",PC="#f0a81c",cv=$("cv"),ctx=cv.getContext("2d");
+let S=500,dpr=1,x,step=0,ph=0,d,playing=true,last=0,idx=-1;
+const cl=v=>Math.max(-W,Math.min(W,v)),cd=v=>Math.max(-W+.7,Math.min(W-.7,v)),ez=t=>t<=0?0:t>=1?1:t*t*(3-2*t),sg=(a,b)=>ez((ph-a)/(b-a));
+const px=v=>(v+W)/(2*W)*S,py=v=>(1-(v+W)/(2*W))*S,pr=r=>r/(2*W)*S,lp=(a,b,t)=>a+(b-a)*t;
+function aVal(){return $("auto").checked?2*(1-step/N):+$("a").value}
+function prep(){const a=aVal();d={a};d.D=L.map(l=>[Math.abs(l.p[0]-x[0]),Math.abs(l.p[1]-x[1])]);d.Dm=d.D.map(v=>Math.hypot(v[0],v[1]));
+ d.A=L.map(()=>[(Math.random()*2-1)*a,(Math.random()*2-1)*a]);d.X=L.map((l,i)=>[l.p[0]-d.A[i][0]*d.D[i][0],l.p[1]-d.A[i][1]*d.D[i][1]]);
+ d.m=[0,1].map(k=>cl((d.X[0][k]+d.X[1][k]+d.X[2][k])/3));d.P=[0,1].map(k=>(L[0].p[k]+L[1].p[k]+L[2].p[k])/3);d.R=a*(d.Dm[0]+d.Dm[1]+d.Dm[2])/3;ph=0;idx=-1}
+function reset(){x=[5+Math.random()*2-1,-6+Math.random()*2-1];step=0;prep()}
+function commit(){x=d.m;step++;if(step>=N)reset();else prep()}
+function dot(X,Y,r,f,s){ctx.beginPath();ctx.arc(px(X),py(Y),r,0,7);ctx.fillStyle=f;ctx.fill();if(s){ctx.lineWidth=2;ctx.strokeStyle=s;ctx.stroke()}}
+function lbl(t,X,Y,c,dx,dy){ctx.fillStyle=c;ctx.font="bold 13px sans-serif";ctx.fillText(t,px(X)+(dx||8),py(Y)+(dy||-8))}
+function draw(){const cs=getComputedStyle(document.documentElement);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=cs.getPropertyValue("--chip");ctx.fillRect(0,0,S,S);
+ const p0=sg(0,.2),p1=sg(.2,.45),p2=sg(.45,.7),p3=sg(.7,.85),p4=sg(.85,1),m=d.m,P=d.P;
+ L.forEach((l,i)=>{const r=pr(d.Dm[i]*d.a)*p0;ctx.beginPath();ctx.arc(px(l.p[0]),py(l.p[1]),r,0,7);ctx.fillStyle=l.c+"14";ctx.fill();ctx.setLineDash([7,5]);ctx.lineWidth=2;ctx.strokeStyle=l.c;ctx.stroke();ctx.setLineDash([])});
+ if(p3>0){ctx.beginPath();ctx.arc(px(P[0]),py(P[1]),pr(d.R)*p3,0,7);ctx.fillStyle=PC+"22";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=PC;ctx.stroke();dot(P[0],P[1],6,PC,"#fff");if(p3>.9)lbl("估計獵物位置",P[0],P[1],PC,10,16)}
+ L.forEach((l,i)=>{if(p1>0){const ex=lp(x[0],l.p[0],p1),ey=lp(x[1],l.p[1],p1);ctx.beginPath();ctx.moveTo(px(x[0]),py(x[1]));ctx.lineTo(px(ex),py(ey));ctx.lineWidth=2.5;ctx.strokeStyle=l.c;ctx.stroke();if(p1>.99)lbl("D"+l.n,(x[0]+l.p[0])/2,(x[1]+l.p[1])/2,l.c,6,-6)}});
+ L.forEach((l,i)=>{if(p2>0){const cx=cd(d.X[i][0]),cy=cd(d.X[i][1]),qx=lp(l.p[0],cx,p2),qy=lp(l.p[1],cy,p2);ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(px(l.p[0]),py(l.p[1]));ctx.lineTo(px(qx),py(qy));ctx.lineWidth=1.5;ctx.strokeStyle=l.c;ctx.stroke();ctx.setLineDash([]);
+   ctx.save();ctx.translate(px(qx),py(qy));ctx.rotate(Math.PI/4);ctx.fillStyle="#fff";ctx.fillRect(-6,-6,12,12);ctx.lineWidth=2.5;ctx.strokeStyle=l.c;ctx.strokeRect(-6,-6,12,12);ctx.restore();if(p2>.99)lbl("X"+SUB[i],qx,qy,l.c,10,-8);
+   if(p3>0){ctx.beginPath();ctx.moveTo(px(qx),py(qy));ctx.lineTo(px(lp(qx,m[0],p3)),py(lp(qy,m[1],p3)));ctx.lineWidth=1.5;ctx.strokeStyle=l.c;ctx.stroke()}}});
+ if(p3>0){dot(m[0],m[1],5,"#fff",WC)}
+ if(p4>0){ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(px(x[0]),py(x[1]));ctx.lineTo(px(m[0]),py(m[1]));ctx.lineWidth=2;ctx.strokeStyle=WC;ctx.stroke();ctx.setLineDash([]);dot(x[0],x[1],7,"rgba(232,72,58,.25)",WC);lbl("Move",lp(x[0],m[0],.5),lp(x[1],m[1],.5),WC,8,-8)}
+ const wx=lp(x[0],m[0],p4),wy=lp(x[1],m[1],p4);dot(wx,wy,9,WC,"#fff");lbl("ω",wx,wy,WC,12,-8);
+ L.forEach(l=>{dot(l.p[0],l.p[1],12,l.c,"#fff");ctx.fillStyle="#fff";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText(l.n,px(l.p[0]),py(l.p[1])+4.5);ctx.textAlign="left"});
+ const i=ph<.2?0:ph<.45?1:ph<.7?2:ph<.85?3:4;if(i!==idx){idx=i;$("say").textContent=TXT[i];$("f1").className="eq"+(i===1?" on":"");$("f2").className="eq"+(i===2?" on":"");$("f3").className="eq"+(i>=3?" on":"")}
+ $("num").innerHTML="第 <b>"+(step+1)+" / "+N+"</b> 步　a = <b>"+d.a.toFixed(2)+"</b><br>圈半徑 = a×D：α <b>"+(d.a*d.Dm[0]).toFixed(1)+"</b>、β <b>"+(d.a*d.Dm[1]).toFixed(1)+"</b>、δ <b>"+(d.a*d.Dm[2]).toFixed(1)+"</b>；大圈 R = <b>"+d.R.toFixed(1)+"</b>"}
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(playing){ph+=dt*(+$("spd").value)/4;if(ph>=1)commit()}draw();requestAnimationFrame(frame)}
+function size(){dpr=window.devicePixelRatio||1;S=cv.clientWidth;cv.width=cv.height=S*dpr}
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"暫停":"播放"};
+$("next").onclick=()=>{playing=false;$("play").textContent="播放";const B=[0,.2,.45,.7,.85,1],n=B.find(b=>b>ph+1e-6);if(n>=1)commit();else ph=n};
+$("reset").onclick=reset;$("a").oninput=()=>{if(!$("auto").checked)prep()};$("auto").onchange=prep;
+addEventListener("resize",size);size();reset();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
