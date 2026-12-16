@@ -77,37 +77,64 @@ h3{font-size:14px;margin:12px 0 4px;color:var(--mute);font-weight:600}
 </div>
 <style>.xt{width:100%;border-collapse:collapse;font-size:14px}.xt td,.xt th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}.xt th{color:var(--mute);font-weight:600}</style>
 <div class='wrap' style='padding-top:0'><div class='card'>
-<h3 style='margin-top:0;font-size:17px;color:var(--text)'>數字例子：一維，找 f(x) = x² 的最小值（答案是 x = 0）</h3>
-<div style='font-size:14px;color:var(--mute)'>為了好算，假設 C = 1，A 的值是示意用的（實際演算法是隨機產生）。看看同一隻狼在前期與後期，被三位領隊「建議」到哪裡。</div>
-<div class='ctl'><button id='ex1' class='p'>前期：a 大，領隊還很分散</button><button id='ex2'>後期：a 小，領隊靠近谷底</button></div>
-<svg id='exsvg' viewBox='0 0 700 150' style='width:100%;height:auto'></svg>
+<h3 style='margin-top:0;font-size:17px;color:var(--text)'>數字例子：二維平面，找 f(x, y) = x² + y² 的最小值（答案是 (0, 0)）</h3>
+<div style='font-size:14px;color:var(--mute)'>為了好算，假設 C = 1，A 的值是示意用的（實際演算法是隨機產生；x、y 兩個方向各有一個 A）。看看同一隻狼在前期與後期，被三位領隊「建議」到哪裡。淡紅色的圈是 f 的等高線，越靠近圓心函數值越小。</div>
+<div class='ctl'><button id='ex1' class='p'>前期：a 大，領隊還很分散</button><button id='ex2'>後期：a 小，領隊靠近谷底</button><label><input type='checkbox' id='excir' checked>顯示範圍圈（半徑 = a × 距離）</label></div>
+<div id='exa' style='font-size:14px;margin-top:8px'></div>
+<svg id='exsvg' viewBox='0 0 700 440' style='width:100%;height:auto'></svg>
 <div style='overflow-x:auto'><table class='xt' id='extab'></table></div>
 <div class='say' id='exsay' style='margin:10px 0 0'></div>
 </div></div>
 <script>
 (()=>{const g=id=>document.getElementById(id);
-const SC=[{L:[1,2,-3],A:[1.5,-1.2,0.8],x:8},{L:[0.2,-0.3,0.5],A:[0.3,-0.2,0.1],x:1.5}];
-const NM=['α','β','δ'],CO=['#1b2a41','#2a7f8e','#d99a2b'];
-const f=v=>String(Math.round(v*100)/100),q=v=>v<0?'('+f(v)+')':f(v);
-function show(k){const s=SC[k],C=1;
- const D=s.L.map(l=>Math.abs(C*l-s.x)),X=s.L.map((l,i)=>l-s.A[i]*D[i]),nw=(X[0]+X[1]+X[2])/3;
- const all=[...s.L,s.x,...X,nw,0],mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.08,lo=mn-pad,hi=mx+pad,px=v=>30+(v-lo)/(hi-lo)*640;
- let h=`<line x1='30' y1='95' x2='670' y2='95' style='stroke:var(--mute)' stroke-width='2'/>`;
- for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;h+=`<text x='${px(v)}' y='142' text-anchor='middle' font-size='12' style='fill:var(--mute)'>${f(v)}</text>`}
- h+=`<path d='M${px(0)-7} 88 L${px(0)+7} 102 M${px(0)+7} 88 L${px(0)-7} 102' stroke='#e2506b' stroke-width='2'/><text x='${px(0)}' y='120' text-anchor='middle' font-size='12' fill='#e2506b'>最小值 0</text>`;
- X.forEach((v,i)=>{h+=`<line x1='${px(v)}' y1='48' x2='${px(nw)}' y2='88' stroke='${CO[i]}' stroke-width='1.5' stroke-dasharray='4 3'/>`});
- s.L.forEach((l,i)=>{h+=`<circle cx='${px(l)}' cy='95' r='11' fill='${CO[i]}' stroke='#fff' stroke-width='2'/><text x='${px(l)}' y='99' text-anchor='middle' font-size='12' font-weight='700' fill='#fff'>${NM[i]}</text>`});
- X.forEach((v,i)=>{h+=`<rect x='${px(v)-6}' y='42' width='12' height='12' transform='rotate(45 ${px(v)} 48)' fill='#fff' stroke='${CO[i]}' stroke-width='2'/><text x='${px(v)}' y='28' text-anchor='middle' font-size='12' font-weight='700' style='fill:var(--text)'>X${i+1}=${f(v)}</text>`});
- h+=`<circle cx='${px(s.x)}' cy='95' r='8' fill='#e2506b' stroke='#fff' stroke-width='2'/><text x='${px(s.x)}' y='76' text-anchor='middle' font-size='12' fill='#e2506b'>起點 ${f(s.x)}</text>`;
- h+=`<circle cx='${px(nw)}' cy='95' r='8' fill='none' stroke='#e2506b' stroke-width='3'/><text x='${px(nw)}' y='76' text-anchor='middle' font-size='12' font-weight='700' fill='#e2506b'>新位置 ${f(nw)}</text>`;
+const SC=[{a:2,x:[8,6],L:[[1,2],[-3,-2],[3,-4]],A:[[1.5,-1.2],[-0.8,1.2],[1.8,0.5]]},
+{a:0.5,x:[1.5,1],L:[[0.2,0.3],[-0.3,0.4],[0.5,-0.2]],A:[[0.3,-0.2],[-0.2,0.4],[0.1,0.3]]}];
+const NM=['α','β','δ'],SUB=['₁','₂','₃'],CO=['var(--navy)','#2a7f8e','#d99a2b'],RD='#e2506b';
+const r2=v=>{const t=Math.round(v*100)/100;return t===0?0:t};
+const f=v=>String(r2(v)),q=v=>v<0?'('+f(v)+')':f(v),pt=p=>'('+f(p[0])+', '+f(p[1])+')',fx=p=>p[0]*p[0]+p[1]*p[1];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const HALO="paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round";
+let cur=0;
+function show(k){cur=k;const s=SC[k],C=1;
+ const D=s.L.map(l=>[0,1].map(d=>Math.abs(C*l[d]-s.x[d])));
+ const X=s.L.map((l,i)=>[0,1].map(d=>l[d]-s.A[i][d]*D[i][d]));
+ const nw=[0,1].map(d=>(X[0][d]+X[1][d]+X[2][d])/3);
+ const all=[...s.L,s.x,...X,nw,[0,0]],xs=all.map(p=>p[0]),ys=all.map(p=>p[1]);
+ let loX=Math.min(...xs),hiX=Math.max(...xs),loY=Math.min(...ys),hiY=Math.max(...ys);
+ const padv=Math.max(hiX-loX,hiY-loY)*.1;loX-=padv;hiX+=padv;loY-=padv;hiY+=padv;
+ const PL=44,PT=14,PW=640,PH=396,sc=Math.min(PW/(hiX-loX),PH/(hiY-loY)),
+  ox=PL+(PW-sc*(hiX-loX))/2,oy=PT+(PH-sc*(hiY-loY))/2,px=v=>ox+(v-loX)*sc,py=v=>oy+(hiY-v)*sc;
+ const rng=Math.max(hiX-loX,hiY-loY),raw=rng/6,mag=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,5,10].find(m=>m*mag>=raw)*mag;
+ let h=`<defs><clipPath id='exclip'><rect x='${PL}' y='${PT}' width='${PW}' height='${PH}'/></clipPath><marker id='exar' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0 0L10 5L0 10z' fill='${RD}'/></marker></defs>`;
+ h+=`<rect x='${PL}' y='${PT}' width='${PW}' height='${PH}' rx='8' style='fill:var(--chip)'/><g clip-path='url(#exclip)'>`;
+ for(let v=Math.ceil(loX/step)*step;v<=hiX+1e-9;v+=step)h+=`<line x1='${px(v)}' y1='${PT}' x2='${px(v)}' y2='${PT+PH}' style='stroke:var(--line)' stroke-width='1'/>`;
+ for(let v=Math.ceil(loY/step)*step;v<=hiY+1e-9;v+=step)h+=`<line x1='${PL}' y1='${py(v)}' x2='${PL+PW}' y2='${py(v)}' style='stroke:var(--line)' stroke-width='1'/>`;
+ const far=Math.max(...[[loX,loY],[loX,hiY],[hiX,loY],[hiX,hiY]].map(c=>Math.hypot(c[0],c[1])));
+ for(let r=step;r<far+step&&r<step*14;r+=step)h+=`<circle cx='${px(0)}' cy='${py(0)}' r='${r*sc}' fill='none' stroke='${RD}' stroke-opacity='.2' stroke-width='1.5'/>`;
+ h+=`<line x1='${PL}' y1='${py(0)}' x2='${PL+PW}' y2='${py(0)}' style='stroke:var(--mute)' stroke-width='1.5'/><line x1='${px(0)}' y1='${PT}' x2='${px(0)}' y2='${PT+PH}' style='stroke:var(--mute)' stroke-width='1.5'/>`;
+ if(g('excir').checked)s.L.forEach((l,i)=>{h+=`<circle cx='${px(l[0])}' cy='${py(l[1])}' r='${s.a*Math.hypot(D[i][0],D[i][1])*sc}' fill='none' style='stroke:${CO[i]}' stroke-opacity='.55' stroke-width='1.5' stroke-dasharray='7 5'/>`});
+ s.L.forEach((l,i)=>{h+=`<line x1='${px(s.x[0])}' y1='${py(s.x[1])}' x2='${px(l[0])}' y2='${py(l[1])}' style='stroke:${CO[i]}' stroke-width='2' stroke-dasharray='5 4'/>`});
+ X.forEach((v,i)=>{h+=`<line x1='${px(v[0])}' y1='${py(v[1])}' x2='${px(nw[0])}' y2='${py(nw[1])}' style='stroke:${CO[i]}' stroke-width='1.5' stroke-dasharray='3 3'/>`});
+ h+=`<line x1='${px(s.x[0])}' y1='${py(s.x[1])}' x2='${px(nw[0])}' y2='${py(nw[1])}' stroke='${RD}' stroke-width='2.5' marker-end='url(#exar)'/>`;
+ h+=`</g>`;
+ s.L.forEach((l,i)=>{const mx=(s.x[0]+l[0])/2,my=(s.x[1]+l[1])/2;h+=`<text x='${clamp(px(mx)+6,PL+14,PL+PW-24)}' y='${clamp(py(my)-6,PT+14,PT+PH-6)}' font-size='12' font-weight='700' style='fill:${CO[i]};${HALO}'>D${NM[i]}</text>`});
+ s.L.forEach((l,i)=>{h+=`<circle cx='${px(l[0])}' cy='${py(l[1])}' r='11' style='fill:${CO[i]}' stroke='#fff' stroke-width='2'/><text x='${px(l[0])}' y='${py(l[1])+4}' text-anchor='middle' font-size='12' font-weight='700' fill='#fff'>${NM[i]}</text>`});
+ X.forEach((v,i)=>{const cx=px(v[0]),cy=py(v[1]);h+=`<rect x='${cx-6}' y='${cy-6}' width='12' height='12' transform='rotate(45 ${cx} ${cy})' fill='#fff' style='stroke:${CO[i]}' stroke-width='2'/><text x='${clamp(cx,PL+58,PL+PW-58)}' y='${clamp(cy-12,PT+14,PT+PH-6)}' text-anchor='middle' font-size='12' font-weight='700' style='fill:${CO[i]};${HALO}'>X${SUB[i]} ${pt(v)}</text>`});
+ h+=`<circle cx='${px(s.x[0])}' cy='${py(s.x[1])}' r='8' fill='${RD}' stroke='#fff' stroke-width='2'/><text x='${clamp(px(s.x[0]),PL+50,PL+PW-50)}' y='${clamp(py(s.x[1])+24,PT+14,PT+PH-6)}' text-anchor='middle' font-size='12' font-weight='700' style='fill:${RD};${HALO}'>起點 ${pt(s.x)}</text>`;
+ h+=`<circle cx='${px(nw[0])}' cy='${py(nw[1])}' r='9' fill='none' stroke='${RD}' stroke-width='3'/><text x='${clamp(px(nw[0]),PL+70,PL+PW-70)}' y='${clamp(py(nw[1])+26,PT+14,PT+PH-6)}' text-anchor='middle' font-size='12' font-weight='700' style='fill:${RD};${HALO}'>新位置 ${pt(nw)}</text>`;
+ h+=`<path d='M${px(0)-6} ${py(0)-6} L${px(0)+6} ${py(0)+6} M${px(0)+6} ${py(0)-6} L${px(0)-6} ${py(0)+6}' stroke='${RD}' stroke-width='2.5'/><text x='${px(0)-10}' y='${py(0)-8}' text-anchor='end' font-size='12' style='fill:${RD};${HALO}'>最小值 (0, 0)</text>`;
+ for(let v=Math.ceil(loX/step)*step;v<=hiX+1e-9;v+=step){const x=px(v);if(x>PL+6&&x<PL+PW-6)h+=`<text x='${x}' y='${PT+PH+16}' text-anchor='middle' font-size='11' style='fill:var(--mute)'>${f(v)}</text>`}
+ for(let v=Math.ceil(loY/step)*step;v<=hiY+1e-9;v+=step){const y=py(v);if(y>PT+6&&y<PT+PH-6)h+=`<text x='${PL-6}' y='${y+4}' text-anchor='end' font-size='11' style='fill:var(--mute)'>${f(v)}</text>`}
  g('exsvg').innerHTML=h;
- let t=`<tr><th>領隊</th><th>位置</th><th>A</th><th>距離 D = |C·領隊 − X|</th><th>建議位置 = 領隊 − A·D</th></tr>`;
- s.L.forEach((l,i)=>{t+=`<tr><td style='color:${CO[i]};font-weight:700'>${NM[i]}</td><td>${l}</td><td>${s.A[i]}</td><td>|${q(l)} − ${q(s.x)}| = ${f(D[i])}</td><td>X${i+1} = ${q(l)} − ${q(s.A[i])}×${f(D[i])} = <b>${f(X[i])}</b></td></tr>`});
- t+=`<tr><td colspan='5' style='text-align:left'>新位置 = (X₁ + X₂ + X₃) ÷ 3 = (${q(X[0])} + ${q(X[1])} + ${q(X[2])}) ÷ 3 = <b>${f(nw)}</b></td></tr>`;
+ g('exa').innerHTML='這一步 a = <b>'+s.a+'</b>，所以 x、y 兩個方向的 A 都落在 [−'+s.a+', '+s.a+'] 之間。';
+ let t=`<tr><th>領隊</th><th>位置 (x, y)</th><th>A (x, y)</th><th>距離 D = |C·領隊 − X|</th><th>建議位置 = 領隊 − A·D</th></tr>`;
+ s.L.forEach((l,i)=>{t+=`<tr><td style='color:${CO[i]};font-weight:700'>${NM[i]}</td><td>${pt(l)}</td><td>${pt(s.A[i])}</td><td style='text-align:left'>x：|${q(l[0])} − ${q(s.x[0])}| = ${f(D[i][0])}<br>y：|${q(l[1])} − ${q(s.x[1])}| = ${f(D[i][1])}</td><td style='text-align:left'>x：${q(l[0])} − ${q(s.A[i][0])}×${f(D[i][0])} = <b>${f(X[i][0])}</b><br>y：${q(l[1])} − ${q(s.A[i][1])}×${f(D[i][1])} = <b>${f(X[i][1])}</b><br>→ X${SUB[i]} = <b>${pt(X[i])}</b></td></tr>`});
+ t+=`<tr><td colspan='5' style='text-align:left'>新位置 = (X₁ + X₂ + X₃) ÷ 3<br>x：(${q(X[0][0])} + ${q(X[1][0])} + ${q(X[2][0])}) ÷ 3 = <b>${f(nw[0])}</b>　y：(${q(X[0][1])} + ${q(X[1][1])} + ${q(X[2][1])}) ÷ 3 = <b>${f(nw[1])}</b><br>→ 新位置 = <b>${pt(nw)}</b>　函數值 f = x² + y²：起點 ${f(fx(s.x))} → 新位置 ${f(fx(nw))}</td></tr>`;
  g('extab').innerHTML=t;
- g('exsay').textContent=k===0?'狼從 '+f(s.x)+' 一下跳到 '+f(nw)+'。三個建議（'+f(X[0])+'、'+f(X[1])+'、'+f(X[2])+'）差得很遠，平均後狼跳得很大，這就是探索。':'狼從 '+f(s.x)+' 移到 '+f(nw)+'，離答案 0 只剩 '+f(Math.abs(nw))+'。三個建議都很靠近 0，狼穩穩落在谷底附近，這就是開發（收斂）。';
+ const jump=Math.hypot(nw[0]-s.x[0],nw[1]-s.x[1]);
+ g('exsay').textContent=k===0?'狼從 '+pt(s.x)+' 跳到 '+pt(nw)+'，這一步移動了 '+f(jump)+'。三個建議點（'+pt(X[0])+'、'+pt(X[1])+'、'+pt(X[2])+'）散得很開，平均後狼跳得很大，這就是探索。':'狼從 '+pt(s.x)+' 移到 '+pt(nw)+'，離答案 (0, 0) 只剩 '+f(Math.hypot(nw[0],nw[1]))+'。三個建議點都很靠近原點，狼穩穩落在谷底附近，這就是開發（收斂）。';
  g('ex1').className=k===0?'p':'';g('ex2').className=k===1?'p':'';}
-g('ex1').onclick=()=>show(0);g('ex2').onclick=()=>show(1);show(0);})();
+g('ex1').onclick=()=>show(0);g('ex2').onclick=()=>show(1);g('excir').onchange=()=>show(cur);show(0);})();
 </script>
 <script>
 const $=id=>document.getElementById(id),B=5,T=60;
