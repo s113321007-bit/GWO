@@ -38,6 +38,15 @@ h2{font-size:19px;margin:22px 0 8px}
 .res{font-size:13px;font-weight:700;white-space:nowrap}.win{color:var(--teal)}.lose{color:var(--mute)}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 svg{vertical-align:middle}
+sub,sup{line-height:0}
+.det{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:14px 0}
+.det summary{cursor:pointer;font-weight:700}
+.det h2{font-size:16px;margin:18px 0 6px}
+.defs{overflow-x:auto;margin-top:8px}
+table.def{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+table.def th{text-align:left;color:var(--mute);font-weight:600;border-bottom:2px solid var(--line);padding:6px 8px;white-space:nowrap}
+table.def td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+table.def td:first-child{white-space:nowrap;font-weight:700}
 </style>
 </head>
 <body>
@@ -51,48 +60,105 @@ svg{vertical-align:middle}
 const SETS={
 uni:{name:"單峰函數",algos:["GWO","PSO","GSA","DE","FEP"],test:"開發能力（exploitation）",
  desc:"只有一個最小值，像一個碗。誰能把解逼得最接近 0，代表局部精煉的能力越強。",
- paper:"論文結論：GWO 在 F1、F2、F7 勝過其他方法；F3–F6 則 DE 等方法較佳。",
+ paper:"論文結論：GWO 在 F1、F2、F7 勝過所有其他演算法，顯示開發能力很強。（依上表數據，F3–F6 則由 DE 取得最佳或並列最佳。）",
  rows:["F1|6.59E-28|0.000136|2.53E-16|8.2E-14|0.00057","F2|7.18E-17|0.042144|0.055655|1.5E-09|0.0081","F3|3.29E-06|70.12562|896.5347|6.8E-11|0.016","F4|5.61E-07|1.086481|7.35487|0|0.3","F5|26.81258|96.71832|67.54309|0|5.06","F6|0.816579|0.000102|2.5E-16|0|0","F7|0.002213|0.122854|0.089441|0.00463|0.1415"]},
 multi:{name:"多峰函數",algos:["GWO","PSO","GSA","DE","FEP"],test:"探索能力（exploration）",
  desc:"有大量局部最小值（維度越高越多），像崎嶇的山谷。演算法若太早收斂就會卡住。F8 的最佳值為負數，越負越好。",
- paper:"論文結論：GWO 在多數多峰函數上優於 PSO 與 GSA，與 DE、FEP 相當，偶爾較佳。",
+ paper:"論文結論（原文把表 6、表 7 合併討論）：GWO 在多數多峰函數上優於 PSO 與 GSA；與 DE、FEP 相比結果很有競爭力，偶爾更佳。",
  rows:["F8|-6123.1|-4841.29|-2821.07|-11080.1|-12554.5","F9|0.310521|46.70423|25.96841|69.2|0.046","F10|1.06E-13|0.276015|0.062087|9.7E-08|0.018","F11|0.004485|0.009215|27.70154|0|0.016","F12|0.053438|0.006917|1.799617|7.9E-15|9.2E-06","F13|0.654464|0.006675|8.899084|5.1E-14|0.00016"]},
+fixed:{name:"固定維度多峰函數",algos:["GWO","PSO","GSA","DE","FEP"],test:"探索能力（低維度）",rawfmt:true,
+ desc:"同樣有許多局部最小值，但維度固定且很低（2–6 維），局部最小值的數量比一般多峰函數少。N/A 表示論文沒有提供該數據。",
+ paper:"論文結論（與「多峰」分頁共用同一段，原文把表 6、表 7 合併討論）：GWO 在多數多峰函數上優於 PSO 與 GSA；與 DE、FEP 相比結果很有競爭力，偶爾更佳。",
+ rows:["F14|4.042493|3.627168|5.859838|0.998004|1.22","F15|0.000337|0.000577|0.003673|4.5E-14|0.0005","F16|-1.03163|-1.03163|-1.03163|-1.03163|-1.03","F17|0.397889|0.397887|0.397887|0.397887|0.398","F18|3.000028|3|3|3|3.02","F19|-3.86263|-3.86278|-3.86278|N/A|-3.86","F20|-3.28654|-3.26634|-3.31778|N/A|-3.27","F21|-10.1514|-6.8651|-5.95512|-10.1532|-5.52","F22|-10.4015|-8.45653|-9.68447|-10.4029|-5.53","F23|-10.5343|-9.95291|-10.5364|-10.5364|-6.57"]},
 comp:{name:"Composite 函數",algos:["GWO","PSO","GSA","DE","CMA-ES"],test:"探索＋開發＋避開局部最佳",
  desc:"把多個經典函數平移、旋轉後組合起來（CEC 2005），是最難的一組，同時考驗全部能力。",
- paper:"論文結論：GWO 在 F26、F27、F29 最佳（共 6 題的一半），其餘題目也具競爭力。",
+ paper:"論文結論：GWO 在一半的 Composite 函數上勝過所有其他演算法（依上表為 F26、F27、F29），其餘題目也很有競爭力。",
  rows:["F24|43.83544|100|6.63E-17|0.0675|100","F25|91.80086|155.91|200.6202|28.759|161.99","F26|61.43776|172.03|180|144.41|214.06","F27|123.1235|314.3|170|324.86|616.4","F28|102.1429|83.45|200|10.789|358.3","F29|43.14261|861.42|142.0906|490.94|900.26"]}
 };
+const U="<sub>i=1</sub><sup>n</sup>";
+const DEFS={
+uni:{note:"以下 7 個函數皆為 30 維（n = 30），最小值 f<sub>min</sub> = 0。",
+ head:["函數","公式","搜尋範圍"],
+ rows:[
+ ["F1","Σ"+U+" x<sub>i</sub><sup>2</sup>","[−100, 100]"],
+ ["F2","Σ"+U+" |x<sub>i</sub>| + Π"+U+" |x<sub>i</sub>|","[−10, 10]"],
+ ["F3","Σ"+U+" ( Σ<sub>j=1</sub><sup>i</sup> x<sub>j</sub> )<sup>2</sup>","[−100, 100]"],
+ ["F4","max<sub>i</sub> { |x<sub>i</sub>|, 1 ≤ i ≤ n }","[−100, 100]"],
+ ["F5","Σ<sub>i=1</sub><sup>n−1</sup> [ 100(x<sub>i+1</sub> − x<sub>i</sub><sup>2</sup>)<sup>2</sup> + (x<sub>i</sub> − 1)<sup>2</sup> ]","[−30, 30]"],
+ ["F6","Σ"+U+" ( ⌊x<sub>i</sub> + 0.5⌋ )<sup>2</sup>","[−100, 100]"],
+ ["F7","Σ"+U+" i·x<sub>i</sub><sup>4</sup> + random[0, 1)","[−1.28, 1.28]"]]},
+multi:{note:"F8–F13 皆為 30 維（n = 30）。F8 的 f<sub>min</sub> 依論文原表印為 −418.9829 × 5；以 30 維計，理論最小值約為 −12569.5（−418.9829 × 30）。F12、F13 的懲罰函數：u(x, a, k, m) = k(x − a)<sup>m</sup>（x &gt; a）；0（−a &lt; x &lt; a）；k(−x − a)<sup>m</sup>（x &lt; −a）。",
+ head:["函數","公式","搜尋範圍","f<sub>min</sub>"],
+ rows:[
+ ["F8","Σ"+U+" −x<sub>i</sub> sin(√|x<sub>i</sub>|)","[−500, 500]","−418.9829 × 5"],
+ ["F9","Σ"+U+" [ x<sub>i</sub><sup>2</sup> − 10cos(2πx<sub>i</sub>) + 10 ]","[−5.12, 5.12]","0"],
+ ["F10","−20 exp( −0.2 √( (1/n) Σ"+U+" x<sub>i</sub><sup>2</sup> ) ) − exp( (1/n) Σ"+U+" cos(2πx<sub>i</sub>) ) + 20 + e","[−32, 32]","0"],
+ ["F11","(1/4000) Σ"+U+" x<sub>i</sub><sup>2</sup> − Π"+U+" cos( x<sub>i</sub> / √i ) + 1","[−600, 600]","0"],
+ ["F12","(π/n) { 10 sin(πy<sub>1</sub>) + Σ<sub>i=1</sub><sup>n−1</sup> (y<sub>i</sub> − 1)<sup>2</sup> [1 + 10 sin<sup>2</sup>(πy<sub>i+1</sub>)] + (y<sub>n</sub> − 1)<sup>2</sup> } + Σ"+U+" u(x<sub>i</sub>, 10, 100, 4)<br>其中 y<sub>i</sub> = 1 + (x<sub>i</sub> + 1) / 4","[−50, 50]","0"],
+ ["F13","0.1 { sin<sup>2</sup>(3πx<sub>1</sub>) + Σ<sub>i=1</sub><sup>n−1</sup> (x<sub>i</sub> − 1)<sup>2</sup> [1 + sin<sup>2</sup>(3πx<sub>i+1</sub>)] + (x<sub>n</sub> − 1)<sup>2</sup> [1 + sin<sup>2</sup>(2πx<sub>n</sub>)] } + Σ"+U+" u(x<sub>i</sub>, 5, 100, 4)","[−50, 50]","0"]]},
+fixed:{note:"這 10 個函數的維度各不相同，所以逐題標示維度。",
+ head:["函數","公式","維度","搜尋範圍","f<sub>min</sub>"],
+ rows:[
+  ["F14","( 1/500 + Σ<sub>j=1</sub><sup>25</sup> 1 / ( j + Σ<sub>i=1</sub><sup>2</sup> (x<sub>i</sub> − a<sub>ij</sub>)<sup>6</sup> ) )<sup>−1</sup>","2","[−65, 65]","1"],
+  ["F15","Σ<sub>i=1</sub><sup>11</sup> [ a<sub>i</sub> − x<sub>1</sub>(b<sub>i</sub><sup>2</sup> + b<sub>i</sub>x<sub>2</sub>) / (b<sub>i</sub><sup>2</sup> + b<sub>i</sub>x<sub>3</sub> + x<sub>4</sub>) ]<sup>2</sup>","4","[−5, 5]","0.00030"],
+  ["F16","4x<sub>1</sub><sup>2</sup> − 2.1x<sub>1</sub><sup>4</sup> + (1/3)x<sub>1</sub><sup>6</sup> + x<sub>1</sub>x<sub>2</sub> − 4x<sub>2</sub><sup>2</sup> + 4x<sub>2</sub><sup>4</sup>","2","[−5, 5]","−1.0316"],
+  ["F17","( x<sub>2</sub> − (5.1 / 4π<sup>2</sup>) x<sub>1</sub><sup>2</sup> + (5/π) x<sub>1</sub> − 6 )<sup>2</sup> + 10(1 − 1/(8π)) cos x<sub>1</sub> + 10","2","[−5, 5]","0.398"],
+  ["F18","[ 1 + (x<sub>1</sub> + x<sub>2</sub> + 1)<sup>2</sup> (19 − 14x<sub>1</sub> + 3x<sub>1</sub><sup>2</sup> − 14x<sub>2</sub> + 6x<sub>1</sub>x<sub>2</sub> + 3x<sub>2</sub><sup>2</sup>) ] × [ 30 + (2x<sub>1</sub> − 3x<sub>2</sub>)<sup>2</sup> (18 − 32x<sub>1</sub> + 12x<sub>1</sub><sup>2</sup> + 48x<sub>2</sub> − 36x<sub>1</sub>x<sub>2</sub> + 27x<sub>2</sub><sup>2</sup>) ]","2","[−2, 2]","3"],
+  ["F19","−Σ<sub>i=1</sub><sup>4</sup> c<sub>i</sub> exp( −Σ<sub>j=1</sub><sup>3</sup> a<sub>ij</sub>(x<sub>j</sub> − p<sub>ij</sub>)<sup>2</sup> )","3","[1, 3]","−3.86"],
+  ["F20","−Σ<sub>i=1</sub><sup>4</sup> c<sub>i</sub> exp( −Σ<sub>j=1</sub><sup>6</sup> a<sub>ij</sub>(x<sub>j</sub> − p<sub>ij</sub>)<sup>2</sup> )","6","[0, 1]","−3.32"],
+  ["F21","−Σ<sub>i=1</sub><sup>5</sup> [ (X − a<sub>i</sub>)(X − a<sub>i</sub>)<sup>T</sup> + c<sub>i</sub> ]<sup>−1</sup>","4","[0, 10]","−10.1532"],
+  ["F22","−Σ<sub>i=1</sub><sup>7</sup> [ (X − a<sub>i</sub>)(X − a<sub>i</sub>)<sup>T</sup> + c<sub>i</sub> ]<sup>−1</sup>","4","[0, 10]","−10.4028"],
+  ["F23","−Σ<sub>i=1</sub><sup>10</sup> [ (X − a<sub>i</sub>)(X − a<sub>i</sub>)<sup>T</sup> + c<sub>i</sub> ]<sup>−1</sup>","4","[0, 10]","−10.5363"]]},
+comp:{note:"F24–F29 皆為 10 維，搜尋範圍 [−5, 5]，最小值 f<sub>min</sub> = 0。每個函數由 10 個基本函數 f<sub>1</sub>–f<sub>10</sub> 組合而成；σ 與 λ 是各基本函數的設定參數。",
+ head:["函數","組成的基本函數","σ","λ"],
+ rows:[
+ ["F24 (CF1)","f<sub>1</sub>–f<sub>10</sub> 全為 Sphere","[1, 1, 1, …, 1]","[5/100, 5/100, 5/100, …, 5/100]"],
+ ["F25 (CF2)","f<sub>1</sub>–f<sub>10</sub> 全為 Griewank","[1, 1, 1, …, 1]","[5/100, 5/100, 5/100, …, 5/100]"],
+ ["F26 (CF3)","f<sub>1</sub>–f<sub>10</sub> 全為 Griewank","[1, 1, 1, …, 1]","[1, 1, 1, …, 1]"],
+ ["F27 (CF4)","f<sub>1</sub>, f<sub>2</sub>：Ackley<br>f<sub>3</sub>, f<sub>4</sub>：Rastrigin<br>f<sub>5</sub>, f<sub>6</sub>：Weierstrass<br>f<sub>7</sub>, f<sub>8</sub>：Griewank<br>f<sub>9</sub>, f<sub>10</sub>：Sphere","[1, 1, 1, …, 1]","[5/32, 5/32, 1, 1, 5/0.5, 5/0.5, 5/100, 5/100, 5/100, 5/100]"],
+ ["F28 (CF5)","f<sub>1</sub>, f<sub>2</sub>：Rastrigin<br>f<sub>3</sub>, f<sub>4</sub>：Weierstrass<br>f<sub>5</sub>, f<sub>6</sub>：Griewank<br>f<sub>7</sub>, f<sub>8</sub>：Ackley<br>f<sub>9</sub>, f<sub>10</sub>：Sphere","[1, 1, 1, …, 1]","[1/5, 1/5, 5/0.5, 5/0.5, 5/100, 5/100, 5/32, 5/32, 5/100, 5/100]"],
+ ["F29 (CF6)","同 F28：<br>f<sub>1</sub>, f<sub>2</sub>：Rastrigin<br>f<sub>3</sub>, f<sub>4</sub>：Weierstrass<br>f<sub>5</sub>, f<sub>6</sub>：Griewank<br>f<sub>7</sub>, f<sub>8</sub>：Ackley<br>f<sub>9</sub>, f<sub>10</sub>：Sphere","[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]","[0.1·1/5, 0.2·1/5, 0.3·5/0.5, 0.4·5/0.5, 0.5·5/100, 0.6·5/100, 0.7·5/32, 0.8·5/32, 0.9·5/100, 1·5/100]"]]}
+};
+function tbl(head,rows){return'<div class="defs"><table class="def"><thead><tr>'+head.map(x=>`<th>${x}</th>`).join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join("")+'</tr>').join("")+'</tbody></table></div>'}
+function defsHTML(k){const d=DEFS[k];let h=`<details class="det" open><summary>函數定義</summary><p class="note">${d.note}</p>${tbl(d.head,d.rows)}`;
+ if(d.extra)h+=`<h2>${d.extra.title}</h2><p class="note">${d.extra.note}</p>${tbl(d.extra.head,d.extra.rows)}`;
+ return h+'</details>'}
 const CATS=[
 {k:"uni",ic:'<path d="M4 6 Q24 50 44 6" fill="none" stroke="currentColor" stroke-width="3"/>',fn:"F1–F7（7 題）"},
-{k:"multi",ic:'<path d="M2 30 Q8 6 14 30 T26 30 T38 30 T46 30" fill="none" stroke="currentColor" stroke-width="3"/>',fn:"F8–F13（6 題）＋ F14–F23 固定維度（10 題）"},
+{k:"multi",ic:'<path d="M2 30 Q8 6 14 30 T26 30 T38 30 T46 30" fill="none" stroke="currentColor" stroke-width="3"/>',fn:"F8–F13（6 題）"},
+{k:"fixed",ic:'<path d="M4 30 Q12 8 20 30 T36 30" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="20" cy="30" r="3" fill="currentColor"/>',fn:"F14–F23（10 題，2–6 維）"},
 {k:"comp",ic:'<path d="M2 36 Q10 4 18 28 T30 20 T46 34" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="18" cy="28" r="3" fill="currentColor"/>',fn:"F24–F29（6 題，CEC 2005）"}];
 const state={tab:"design",opp:"全部"};
 const nav=document.getElementById("nav"),main=document.getElementById("main");
-const TABS=[["design","實驗設計"],["uni","單峰"],["multi","多峰"],["comp","Composite"]];
+const TABS=[["design","實驗設計"],["uni","單峰"],["multi","多峰"],["fixed","固定維度多峰"],["comp","Composite"]];
 function fmt(v){const n=Number(v);if(n===0)return"0";const a=Math.abs(n);return(a>=1000||a<0.001)?n.toExponential(2).replace("e","E"):String(+n.toPrecision(3))}
 function design(){
  let h='<div class="stats"><div class="stat"><b>29</b><span>測試函數</span></div><div class="stat"><b>30</b><span>每題獨立執行次數</span></div><div class="stat"><b>5</b><span>比較的演算法（含 GWO）</span></div></div>';
  h+='<h2>四組測試函數：各自在測什麼？</h2><div class="grid">';
  CATS.forEach(c=>{const s=SETS[c.k];h+=`<div class="card"><svg width="48" height="48" viewBox="0 0 48 48" style="color:var(--teal)">${c.ic}</svg><h3>${s.name}</h3><span class="tag">${s.test}</span><p>${s.desc.split("。")[0]}。</p><p>${c.fn}</p><button class="ctl" style="all:unset;color:var(--teal);cursor:pointer;font-size:14px" data-go="${c.k}">看結果 →</button></div>`});
  h+='</div><h2>比較對象</h2><div class="grid"><div class="card"><h3>PSO</h3><p>群體智慧（SI）</p></div><div class="card"><h3>GSA</h3><p>物理式</p></div><div class="card"><h3>DE、FEP</h3><p>演化式（EA）</p></div><div class="card"><h3>CMA-ES</h3><p>僅用於 Composite 函數的比較</p></div></div>';
- h+='<p class="note">另：收斂分析使用 6 個搜尋代理與平移後的函數。固定維度多峰函數（F14–F23）的結果未收錄在本頁。</p>';
+ h+='<p class="note">另：收斂分析使用 6 個搜尋代理與平移後的函數。</p>';
  return h}
 function results(k){
  const s=SETS[k],opps=s.algos.slice(1);
  if(state.opp!=="全部"&&!opps.includes(state.opp))state.opp="全部";
- const opp=state.opp;let wins=0,best=0;
+ const opp=state.opp;let wins=0,best=0,valid=0,na=0;
+ const show=r=>r==="N/A"?"N/A":(s.rawfmt?r:fmt(r));
+ const byV=(x,y)=>(isNaN(x.v)-isNaN(y.v))||(x.v-y.v);
  const rows=s.rows.map(r=>{const p=r.split("|"),name=p[0],vals=p.slice(1).map(Number);
-  const min=Math.min(...vals);let items=s.algos.map((a,i)=>({a,v:vals[i],raw:p[i+1]}));
+  const min=Math.min(...vals.filter(v=>!isNaN(v)));let items=s.algos.map((a,i)=>({a,v:vals[i],raw:p[i+1]}));
   const isBest=vals[0]===min;if(isBest)best++;
   let res="";
-  if(opp==="全部"){items.sort((x,y)=>x.v-y.v);res=isBest?'<span class="res win">GWO 最佳</span>':'<span class="res lose">GWO 第 '+(items.findIndex(i=>i.a==="GWO")+1)+' 名</span>'}
-  else{const o=items.find(i=>i.a===opp);items=[items[0],o].sort((x,y)=>x.v-y.v);const w=vals[0]<o.v;if(w)wins++;res=vals[0]===o.v?'<span class="res lose">平手</span>':w?'<span class="res win">GWO 勝</span>':'<span class="res lose">'+opp+' 勝</span>'}
-  const chips=items.map(i=>`<div class="chip${i.a==="GWO"?" g":""}${i.v===min&&opp==="全部"?" best":""}">${i.v===min&&opp==="全部"?"★ ":""}${i.a}<small>${fmt(i.raw)}</small></div>`).join("");
+  if(opp==="全部"){items.sort(byV);res=isBest?'<span class="res win">GWO 最佳</span>':'<span class="res lose">GWO 第 '+(items.findIndex(i=>i.a==="GWO")+1)+' 名</span>'}
+  else{const o=items.find(i=>i.a===opp);
+   if(isNaN(o.v)){na++;items=[items[0],o];res='<span class="res lose">無資料</span>'}
+   else{valid++;items=[items[0],o].sort(byV);const w=vals[0]<o.v;if(w)wins++;res=vals[0]===o.v?'<span class="res lose">平手</span>':w?'<span class="res win">GWO 勝</span>':'<span class="res lose">'+opp+' 勝</span>'}}
+  const chips=items.map(i=>`<div class="chip${i.a==="GWO"?" g":""}${i.v===min&&opp==="全部"?" best":""}">${i.v===min&&opp==="全部"?"★ ":""}${i.a}<small>${show(i.raw)}</small></div>`).join("");
   return`<div class="row"><div class="fn">${name}</div><div class="chips">${chips}</div>${res}</div>`}).join("");
  const n=s.rows.length;
- let h=`<div class="card"><h3>${s.name}｜測試重點：${s.test}</h3><p>${s.desc}</p></div><h2>選擇對手</h2><div class="ctl">${["全部",...opps].map(o=>`<button data-opp="${o}" class="${o===opp?"on":""}">${o==="全部"?"全部（排名）":"GWO vs "+o}</button>`).join("")}</div>`;
- h+=`<div class="score">${opp==="全部"?`GWO 在 <b>${best}</b> / ${n} 題取得最佳平均值`:`GWO 對 ${opp}：<b>${wins}</b> 勝 / ${n} 題`}</div>`;
- h+=rows+`<p class="note">每列由好到壞排列，橘框＝該題最佳；色塊為各演算法的平均值，數值越小越好。</p><div class="score"><b>${s.paper}</b></div>`;
+ let h=`<div class="card"><h3>${s.name}｜測試重點：${s.test}</h3><p>${s.desc}</p></div>${defsHTML(k)}<h2>選擇對手</h2><div class="ctl">${["全部",...opps].map(o=>`<button data-opp="${o}" class="${o===opp?"on":""}">${o==="全部"?"全部（排名）":"GWO vs "+o}</button>`).join("")}</div>`;
+ h+=`<div class="score">${opp==="全部"?`GWO 在 <b>${best}</b> / ${n} 題取得最佳平均值（平手也算）`:`GWO 對 ${opp}：<b>${wins}</b> 勝 / ${valid} 題${na?`（另有 ${na} 題 ${opp} 無資料）`:""}`}</div>`;
+ h+=rows+`<p class="note">每列由好到壞排列，橘框＝該題最佳；色塊為各演算法的平均值，數值越小越好。</p>`+(s.paper?`<div class="score"><b>${s.paper}</b></div>`:"");
  return h}
 function render(){
  nav.innerHTML=TABS.map(t=>`<button data-t="${t[0]}" class="${t[0]===state.tab?"on":""}">${t[1]}</button>`).join("");
